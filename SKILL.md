@@ -53,9 +53,16 @@ Title: **"IA·A·Hoy"** (middle dots, as in the masthead; short form **IA*A*Hoy*
   - `scripts/collector.py`   — gathers raw material → `material.json`
   - `scripts/render.py`      — edition JSON → standalone HTML (CSS inlined).
                                 v2.19: `esc_em()` turns *term* markers in
-                                title/summary/body into <em>term</em> (the
-                                two-pass English-term convention); a lone `*`
-                                passes through untouched. v2.23: renders
+                                                                title/summary/body into <em>term</em> (the
+                                                                two-pass English-term convention); a lone `*
+                                                                *` passes through untouched. Since
+                                                                2026-11-14 the human-readable aside fields
+                                                                (trending desc/meta, papers titles, community
+                                                                src/title/note) also go through `esc_em`, so
+                                                                two-pass asterisks there render as <em> instead
+                                                                of leaking as literal `*` (they were
+                                                                plain-`esc()` before and showed raw asterisks
+                                                                on the live column). v2.23: renders
                                 `lead.illustration` as a <figure> between the
                                 summary and the first body paragraph (the
                                 cover illustration, step 3).

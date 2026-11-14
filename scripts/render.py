@@ -55,9 +55,11 @@ _EM_RE = re.compile(r"(\*[^*\n]+\*)")
 def esc_em(s):
     """HTML-escape a string, converting *term* markers to <em>term</em>.
 
-    Used for note/lead titles, summaries and body paragraphs, which carry the
-    two-pass English-term markers. An unpaired lone '*' never matches, so
-    plain text with a single asterisk passes through escaped and untouched.
+    Used for note/lead titles, summaries, body paragraphs and the human-readable
+    aside text (trending desc/meta, papers titles, community src/title/note),
+    which carry the two-pass English-term markers. An unpaired lone '*' never
+    matches, so plain text with a single asterisk passes through escaped and
+    untouched.
     """
     out = []
     for p in _EM_RE.split(str(s)):
@@ -155,8 +157,8 @@ def render_trending(trending):
             esc(r.get("url", "#")),
             esc(r.get("name", "")),
             esc(r.get("stars", "")),
-            esc(r.get("desc", "")),
-            esc(r.get("meta", "")),
+            esc_em(r.get("desc", "")),
+            esc_em(r.get("meta", "")),
         )
         for r in trending
     )
@@ -168,7 +170,7 @@ def render_papers(papers):
         return ""
     items = "".join(
         '<li><a href="%s" rel="noopener">%s</a><span class="au">%s</span></li>'
-        % (esc(p.get("url", "#")), esc(p.get("title", "")), esc(p.get("authors", "")))
+        % (esc(p.get("url", "#")), esc_em(p.get("title", "")), esc(p.get("authors", "")))
         for p in papers
     )
     return '<div class="aside-block"><h5>Papers del día · Hugging Face<span class="rule"></span></h5><ul class="papers">%s</ul></div>' % items
@@ -182,7 +184,7 @@ def render_community(community):
         '<div class="src">%s</div>'
         '<a href="%s" rel="noopener">%s</a>'
         '<div class="note-txt">%s</div>'
-        "</li>" % (esc(c.get("src", "")), esc(c.get("url", "#")), esc(c.get("title", "")), esc(c.get("note", "")))
+        "</li>" % (esc_em(c.get("src", "")), esc(c.get("url", "#")), esc_em(c.get("title", "")), esc_em(c.get("note", "")))
         for c in community
     )
     return '<div class="aside-block"><h5>Comunidad en ebullición<span class="rule"></span></h5><ul class="community">%s</ul></div>' % items
