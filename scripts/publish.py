@@ -5,6 +5,9 @@ GitHub Pages, flattening history each day so NO old podcasts are kept.
 Site layout (repo = <owner>/<site-repo>, a GitHub *project* site):
     index.html                  -> latest edition
     editions/<YYYY-MM-DD>.html  -> dated permalink per edition
+    editions/<YYYY-MM-DD>.json  -> the edition's source JSON, served next to
+                                   its perma so the perma's rel="alternate"
+                                   JSON link resolves (fix 2026-11-18)
     editions/index.html         -> archive (all editions, newest first)
     podcast.mp3                 -> today's audio (single slot, overwritten daily)
 
@@ -169,11 +172,19 @@ def assemble():
     # archive list (one level deep -> podcast one level up)
     _render(["--list-editions", EDITIONS_DIR, "--css", CSS,
              "--podcast", "../podcast.mp3", "--out", os.path.join(BUILD, "editions", "index.html")])
-    # dated permalinks (podcast one level up)
+    # dated permalinks (podcast one level up; --base editions because the
+    # page lives in editions/ — with the default --base root the
+    # illustration, Archivo and JSON relative links 404'd — fix 2026-11-18)
     for e in eds:
         _render(["--json", e["json"], "--css", CSS,
-                 "--podcast", "../podcast.mp3",
+                 "--podcast", "../podcast.mp3", "--base", "editions",
                  "--out", os.path.join(BUILD, "editions", e["date"] + ".html")])
+
+    # serve each edition's JSON next to its perma so the perma's
+    # <link rel="alternate" type="application/json"> resolves (fix 2026-11-18)
+    for e in eds:
+        shutil.copyfile(e["json"], os.path.join(BUILD, "editions",
+                                                os.path.basename(e["json"])))
 
     # copy lead-illustration assets (v2.23.0: lead.illustration in the JSON)
     # into the site root so index.html -> assets/<file> and

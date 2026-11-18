@@ -1,7 +1,7 @@
 ---
 name: iaahoy-daily-edition
 description: "iaahoy: produce + publish daily Spanish open-AI newspaper."
-version: 2.25.0
+version: 2.26.0
 author: jgbarah
 license: MIT
 platforms: [linux]
@@ -70,8 +70,12 @@ Title: **"IA·A·Hoy"** (middle dots, as in the masthead; short form **IA*A*Hoy*
                                 `espanish-podcast` skill: it owns the engine,
                                 the GPU worker and the CPU fallback. This
                                 skill never re-documents voice internals here.)
-  - `scripts/publish.py`     — re-render all editions, copy podcast, FLATTEN
-                                git history (orphan + force-push) to GitHub
+  - `scripts/publish.py`     — re-render all editions (permalinks with
+                                `--base editions` so illustration / Archivo /
+                                JSON relative links resolve — v2.26.0), copy
+                                each edition's JSON next to its perma, copy
+                                the podcast, FLATTEN git history (orphan +
+                                force-push) to GitHub
   - `templates/style.css`    — broadsheet CSS (render.py inlines it).
                                 **Responsive convention (user rule
                                 2026-10-25):** the site must work at every
@@ -547,6 +551,7 @@ die; `OMP_NUM_THREADS` does not help — it's model weights, not thread
   among the seeds — or, if they do not express a preference, default to the
   first seed's image. Never claim to have "checked" the image content; you
   cannot.
+- **Permalinks were rendered with the wrong `--base` (v2.26.0, fixed 2026-11-18):** `assemble()` rendered `editions/<date>.html` without `--base` (default `root`), so every perma published since 26-oct linked `assets/…`, `editions/index.html` (Archivo) and `editions/<date>.json` — all of which resolve INSIDE `editions/` → 404 on the live perma (the site root was unaffected). The path fix is the one-line `--base editions` in the perma render; but the perma's `<link rel="alternate" type="application/json">` only resolves if the JSON is also on the site, so `assemble()` now copies every `editions/<date>.json` next to its perma too. Because publish.py re-renders ALL editions from JSON on every run, one run after the fix repaired the entire archive — verified with cache-busted `curl` of several permalinks (11-18, 11-16, 10-26, 09-27): illustration, Archivo and JSON links all 200.
 ## Cron (three-stage self-healing chain, v2.24.0)
 The daily flow is split across **three scheduled one-shot jobs** because the
 two GPU swaps (MOSS step 3, podcast step 5) each take vLLM offline — and
