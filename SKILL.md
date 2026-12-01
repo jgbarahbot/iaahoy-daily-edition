@@ -1,7 +1,7 @@
 ---
 name: iaahoy-daily-edition
 description: "iaahoy: produce + publish daily Spanish open-AI newspaper."
-version: 2.26.0
+version: 2.28.0
 author: jgbarah
 license: MIT
 platforms: [linux]
@@ -126,7 +126,7 @@ var name, never type the literal word in code strings.
 - `web_extract` tool is NOT configured — don't rely on it; use `curl` + `web_search`.
 - TTS: DELEGATED to the `espanish-podcast` skill — it owns the script
   format, the voice engine and all TTS requirements/pitfalls. Current
-  default: **Qwen3-TTS 1.7B-Base voice-clone** (two cloned narrators A/C,
+  default: **Qwen3-TTS 1.7B-Base voice-clone** (two cloned narrators A/B,
   no per-block emotion, 24 kHz); the other engines (CosyVoice3 with
   emotion instruct, Qwen3-TTS VoiceDesign synthetic) and the Piper fallback
   are selectable in `make_podcast.py` via `--engine` / `--mode`. This skill
@@ -238,8 +238,9 @@ because that swap's publish renders from the JSON.
 4. **Write the podcast script (YOU).** Write
    `editions/<TODAY>.podcast.txt` in **natural, spoken Spanish** — a
    listening-oriented summary, NOT a copy of the news text. Format rules
-   (two voices A/C strictly alternating, `A:`/`C:` on the same line as the
-   text, blank line between blocks, `*English terms*` marked with asterisks,
+   (two voices A/B strictly alternating, `A:`/`B:` on the same line as the
+   text (`C:` is a legacy alias of B), blank line between blocks,
+   `*English terms*` marked with asterisks,
    length) live in the `espanish-podcast` skill — **load it**
    (`skill_view(name="espanish-podcast")`) and write the script exactly the
    the way that skill describes. **Source of the script (user rule
@@ -270,7 +271,7 @@ because that swap's publish renders from the JSON.
    only launches the swap; do NOT re-document how the voice is generated
    here (engine internals, emotion, pronunciation and TTS pitfalls all live
    in that skill). The **default engine is Qwen3-TTS 1.7B-Base voice-clone**
-   (two cloned narrators A/C, no per-block emotion); the other engines
+   (two cloned narrators A/B, no per-block emotion); the other engines
    (CosyVoice3 with emotion instruct, Qwen3-TTS VoiceDesign synthetic)
    are selectable in `make_podcast.py` via `--engine` / `--mode` if a
    specific episode needs them — see the espanish-podcast skill.
@@ -322,11 +323,19 @@ because that swap's publish renders from the JSON.
      (cache-bust with `?v=`). If the `aside` is empty, the JSON is missing
      it: build it from `material.json` per the schema, re-render, re-publish.
    - `curl -s -o /dev/null -w '%{http_code} %{size_download}\n' https://jgbarahbot.github.io/iaahoy/` → 200.
-   - Pages first build takes ~30–60 s after a push; poll once if it 404s.
+   - **Deployment delay can run SEVERAL minutes, not just 30–60 s:** after a
+     force-push the site keeps serving the previous bytes for a while, so a
+     quick re-check can look like "the fix didn't ship" when it has only not
+     propagated yet. If a cache-busted re-check still shows old content, first
+     prove the push landed — `git ls-remote origin main` (from the project's
+     `git/` clone) must equal the local `git rev-parse main` — then wait ~2
+     min and re-poll with a FRESH `?v=<timestamp>`. Only a hash MISMATCH means
+     the push itself failed (re-run `publish.py`).
    - `curl -s -o /dev/null -w '%{http_code}\n' https://jgbarahbot.github.io/iaahoy/podcast.mp3` → 200
      (the MP3 is today's — confirm size > ~200 KB and that
      `~/.hermes/projects/iaahoy/build/podcast.mp3` is fresh).
    - The cover illustration is served: `curl -s -o /dev/null -w '%{http_code} %{size_download}\n' https://jgbarahbot.github.io/iaahoy/assets/lead-illo-<TODAY>.jpg` → 200, ~100–400 KB (skip only if the day published without one).
+   - **Permalink relative links resolve (since v2.26.0):** on the day's perma, the illustration `../assets/lead-illo-<TODAY>.jpg`, the Archivo `../editions/index.html` and the JSON `../editions/<TODAY>.json` (the JSON is now served next to its perma) must all 200 — fetch the perma's live bytes, grep the actual `href=`/`src=` values, and curl each one (a perma rendered with the default `--base root` makes all three 404). For batch-checking several permalinks, use Python `urllib` in `execute_code` (one request per URL + regex the links): a multi-line bash `for` loop with `$(date)` and nested quotes breaks in the terminal wrapper.
    - Swap log with the full run: `~/.hermes/gpu-swaps/qwen3-podcast-gpu-swap.log`
      (the target writes `qwen3-podcast-gpu.log`; look for the target reaching
      `PODCAST OK` and `PUBLISH OK`; a `FALLO publish` line means the
@@ -511,9 +520,12 @@ material is thin, publish fewer items, but all three blocks stay.
   elements' `getBoundingClientRect().width` exceeds the viewport (deepest
   offender = the nowrap token). NOTE the CSS is INLINED into every permlink
   (`editions/*.html`), so any CSS fix must go into `templates/style.css` AND be
-  re-rendered + re-published (`publish.py`) to reach the live site; the CDN can
-  serve the stale inlined copy for ~60–90 s after a force-push, so verify the
-  live bytes with `curl` + a cache-busting `?v=` before concluding it didn't ship.
+  re-rendered + re-published (`publish.py`) to reach the live site; Pages/CDN
+  can keep serving the stale copy for up to SEVERAL minutes after a
+  force-push — before concluding it didn't ship, prove the push landed
+  (`git ls-remote origin main` from the `git/` clone == local
+  `git rev-parse main`) and re-curl the live bytes with a FRESH
+  cache-busting `?v=` (full recipe: step 6).
 - `render.py` flags: `--json <edition.json> --css <style.css> --podcast <rel.mp3> --out <html>`; for the archive it's `--list-editions <editions_dir>` (not `--json`). `--podcast` is the RELATIVE path as it should appear in that page. **Masthead (v2.21):** H1 renders as `IA·A·Hoy` (middle dots), the topline says «La IA abierta resumida por una IA abierta», and the dateline nav auto-builds one anchor link per section (slugs generated by `_slug()`, accent-stripped) next to Archivo — the JSON needs no `id`/icon fields for this. The podcast block renders INSIDE the page container with the fixed label «IA·A·Hoy Hablada: un resumen pensado para oírse»; do not hand-build an audio tag in the JSON.
 - **`podcast_systemd.sh` needs ABSOLUTE `--script`/`--out` paths (learned 2026-10-14):** the one-shot systemd unit's CWD is NOT the project dir, so relative `editions/…` paths die instantly with `FileNotFoundError` (exit 1 in ~30 ms, 300 KB mem — NOT an OOM). Always pass `~/.hermes/projects/iaahoy/editions/<TODAY>.podcast.txt` and `~/.hermes/projects/iaahoy/build/podcast.mp3`. To see the REAL error (the launcher's `runs/podcast-*.log` only holds `systemd-run --wait`'s status), use `journalctl --user -u iaahoy-podcast.service --no-pager -n 40`.
 - **NEVER run TTS synthesis inside a Hermes worker (learned 2026-10-14/19):**
@@ -539,7 +551,7 @@ die; `OMP_NUM_THREADS` does not help — it's model weights, not thread
 
 - **Nunca el wrapper del swap en foreground de una llamada a tool del agente** (2026-10-19 01:21): el timeout de la llamada lo mato con SIGKILL (no atrapable) antes de que el trap hiciese el ON; vLLM quedo caido 01:21-08:40 (hasta el reboot del usuario), el cron de 08:30 fallo en silencio y se perdio la edicion del dia. El wrapper solo se lanza con `systemd-run --user` (step 4), y el cron empieza con el pre-flight de salud de vLLM (step 0).
 - **Un `podman start hyperqwen` a secas (sin `hyperqwen_on.sh`) puede dejar un zombi** (contenedor Up, modelo no sirve; sin crash en systemd que lo detecte). Si vLLM no responde, usar siempre `hyperqwen_on.sh` (rama zombie + check de chat/completions + flock), nunca un `podman start` directo.
-- **Calidad del MP3 del podcast (2026-10-19, bugs encontrados por el usuario y verificados con faster-whisper):** el worker clona `refA.wav`/`refC.wav` literalmente, así que **antes de sintetizar comprueba que los refs que usa el engine activo son los del usuario** — para el engine por defecto Qwen3-TTS eso son `~/.hermes/cache/qwen3-tts/refA.wav` (voz del usuario, ~12 s) y `refC.wav` (femenina, ~8 s); para CosyVoice (`--engine cosy`) son `~/.hermes/cache/cosyvoice/refA.wav`/`refC.wav` (deben coincidir en md5 con `ref_user.wav` / `ref_F.wav`). **Después de cada MP3, transcribe el primer y el último bloque** (faster-whisper medium, venv Python 3.14 en `/home/jgb/.hermes/installs/d6a27a1debcdb2b5/environments/87801bca3da147548792a18b93c00f82/venv/bin/python`) y verifica que no aparezca texto en inglés. Con el engine por defecto (Qwen3-TTS clone) NO hay canal de instrucción, así que no debe haber NINGÚN inglés; si lo hay es un bug del worker. (El bug histórico de `inference_instruct2` — la frase en inglés leída en voz alta — era específico de CosyVoice `--engine cosy`, donde la instrucción debe llevar el prefijo `You are a helpful assistant. …<|endofprompt|>`; ver el skill `espanish-podcast` para el detalle del formato y de ese prefijo.)
+- **Calidad del MP3 del podcast (2026-10-19, bugs encontrados por el usuario y verificados con faster-whisper):** el worker clona `refA.wav`/`refC.wav` literalmente, así que **antes de sintetizar comprueba que los refs que usa el engine activo son los del usuario** — para el engine por defecto Qwen3-TTS eso son `~/.hermes/cache/qwen3-tts/refA.wav` (voz del usuario, ~12 s) y `refB.wav` (masculina, ~8.3 s; sustituyó a la refC femenina `ref_F2.wav` el 2026-12-01); para CosyVoice (`--engine cosy`) son `~/.hermes/cache/cosyvoice/refA.wav`/`refB.wav` (deben coincidir en md5 con `ref_user.wav` / `refB.wav`). **Después de cada MP3, transcribe el primer y el último bloque** (faster-whisper medium, venv Python 3.14 en `/home/jgb/.hermes/installs/d6a27a1debcdb2b5/environments/87801bca3da147548792a18b93c00f82/venv/bin/python`) y verifica que no aparezca texto en inglés. Con el engine por defecto (Qwen3-TTS clone) NO hay canal de instrucción, así que no debe haber NINGÚN inglés; si lo hay es un bug del worker. (El bug histórico de `inference_instruct2` — la frase en inglés leída en voz alta — era específico de CosyVoice `--engine cosy`, donde la instrucción debe llevar el prefijo `You are a helpful assistant. …<|endofprompt|>`; ver el skill `espanish-podcast` para el detalle del formato y de ese prefijo.)
 - **The illustration is integrated BEFORE the podcast swap** (2026-10-26):
   the podcast swap's publish renders from the edition JSON, so
   `lead.illustration` must already be in the JSON when step 5 launches —
