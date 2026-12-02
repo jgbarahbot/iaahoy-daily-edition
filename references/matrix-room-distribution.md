@@ -97,6 +97,24 @@ or `rooms.join` (done)?
   delivery targeted at `matrix:<room_id>` or a `MEDIA:` message in that
   room. After posting, read the event back (it should appear in the next
   sync's timeline) before reporting success.
-- Daily automation, once verified: the podcast post belongs to the 10:45
-  verify/deliver stage of the cron chain (the stage that already delivers
-  the day's summary to the home channel) — same source MP3, second target.
+- **Daily automation (IN PLACE, 2026-12-02):** the 10:45 `iaahoy-verify` cron
+  (id `2a1b79015a05`) now runs
+  **`/home/jgb/.hermes/projects/iaahoy/scripts/post_podcast_to_matrix.py`**
+  as its final step. That script does the whole disposable-device sequence
+  (login → upload → `m.audio` send → timeline verify → token cleanup) and
+  prints one `STATUS: OK|FAIL` line.
+  - The job's `deliver:` stays **`matrix:!eUYNnYgGPkUtYnQhvF:matrix.org`
+    (Hermes)** — the text summary, cover and all other output keep going
+    there, exactly as before.
+  - Scope (user's standing rule, 2026-12-02): **the "IA Abierta Hoy" room
+    receives only the podcast MP3** — no digest, no summaries, no cover, no
+    other content. The verify prompt states this so a future edit does not
+    broaden it.
+  - The script uses a fresh disposable login each run and never touches
+    `MATRIX_DEVICE_ID`, so the live gateway session is undisturbed. On FAIL
+    the verify step reports it in the Hermes summary (one retry) but never
+    blocks or drops the day's delivery.
+- Cleanup caveat: the matrix.org client proxy does **not** expose
+  `/_matrix/client/v3/delete_devices` (404), so the disposable login cannot
+  be deleted after the fact — it is harmless (no e2ee keys, and the token
+  file is removed after each run). Only the scratch token file needs wiping.
