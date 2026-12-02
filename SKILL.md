@@ -1,7 +1,7 @@
 ---
 name: iaahoy-daily-edition
 description: "iaahoy: produce + publish daily Spanish open-AI newspaper."
-version: 2.28.0
+version: 2.29.0
 author: jgbarah
 license: MIT
 platforms: [linux]
@@ -42,6 +42,14 @@ published daily to GitHub Pages: **https://jgbarahbot.github.io/iaahoy**,
 plus a **single daily podcast MP3** (ephemeral — old ones are NOT kept; the
 site's git history is flattened to one commit every day). Repo
 `jgbarahbot/iaahoy` (branch `main`), Pages = project site, root path.
+
+**Distribution channels:** the site is the primary one; the daily MP3 is
+also shared in the user's Matrix DM, and (once the bot is a member) in a
+dedicated Matrix room for the podcast (`@iaahoy:matrix.org`, bot
+`@jgbarah_bot:matrix.org`). Membership check, bot-credential handling and
+the send/diagnosis procedure live in
+`references/matrix-room-distribution.md` — load it before any work on the
+Matrix room, and note the send path there is a plan until first exercised.
 Audience: people who care about open source, open AI, self-hosting AI.
 **Everything is written in Spanish. Every note needs ≥1 follow-up link**
 (prefer GitHub/GitLab repo, HuggingFace card, arXiv, or a technical page).
