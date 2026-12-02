@@ -8,7 +8,7 @@ The room is **NOT encrypted** (the disposable device could read state and
 send successfully). The bot auto-joined the invite (inviter = user, who is
 in `MATRIX_ALLOWED_USERS`).
 
-**Status: VERIFIED (2026-12-02).** Both the written daily summary (with URL)
+**Status: VERIFIED.** Both the written daily summary (with URL)
 and the podcast MP3 have been sent to this room; the daily automation is live
 in the `iaahoy-verify` cron. The room receives exactly those two items per
 day — nothing else.
@@ -27,10 +27,9 @@ day — nothing else.
 - NEVER log in with the gateway's `MATRIX_DEVICE_ID`: a re-login on the same
 device can invalidate the running gateway session (the bot going silent
 while it serves the user is the failure mode to avoid).
-- When done: remove the scratch token file. (Deleting the temp device is NOT
-possible on this deployment — the matrix.org proxy returns 404 for
-`POST /_matrix/client/v3/delete_devices`; the leftover device is harmless as
-it holds no e2ee keys.)
+- When done: remove the scratch token file. (The temp device itself can't be
+deleted after the fact on this deployment — see the cleanup caveat under
+"Sending the summary + podcast".)
 - Never print the password or recovery key, even redacted-length.
 
 ## Finding a room: the matrix.org directory API is a dead end
@@ -79,7 +78,7 @@ or `rooms.join` (done)?
    world-joinable). Do not report “blocked by config” before this checklist
    is exhausted.
 
-## Sending the summary + podcast (VERIFIED 2026-12-02)
+## Sending the summary + podcast (VERIFIED)
 - The room is **unencrypted** — the disposable-device path works end-to-end.
   Each day it receives TWO events, in order: first the **written daily
   summary** (`msgtype: m.text`, with the site URL `https://jgbarahbot.github.io/iaahoy/`
@@ -108,20 +107,25 @@ or `rooms.join` (done)?
   delivery targeted at `matrix:<room_id>` or a `MEDIA:` message in that
   room. After posting, read the event back (it should appear in the next
   sync's timeline) before reporting success.
-- **Daily automation (IN PLACE, 2026-12-02):** the 10:45 `iaahoy-verify` cron
+- **Daily automation (IN PLACE):** the 10:45 `iaahoy-verify` cron
   (id `2a1b79015a05`) works like this:
-  1. It composes the day's written summary **once** (Spanish, 2-4 lines) and
-     overwrites **`/home/jgb/.hermes/projects/iaahoy/editions/<TODAY>.summary.txt`**
-     (no URL in the file — the script appends it).
+  1. It composes the day's written summary **once** (Spanish, covering ONLY
+     today's content, read from `editions/<TODAY>.json`) with a fixed shape
+     and overwrites **`/home/jgb/.hermes/projects/iaahoy/editions/<TODAY>.summary.txt`**
+     (no URL in the file — the script appends it):
+     - a **"Portada"** line — the day's main (lead) news: its title, then a
+       summary of roughly **200 characters**;
+     - a **"Noticias"** section — the day's remaining news, **grouped by
+       section** (section name, then its items as short one-line bullets).
   2. It runs **`/home/jgb/.hermes/projects/iaahoy/scripts/post_podcast_to_matrix.py`**.
      With ONE disposable login the script sends, in order, (a) that summary
      file as `m.text` with the site URL `https://jgbarahbot.github.io/iaahoy/`
      appended to its end, then (b) `build/podcast.mp3` as `m.audio`; it
      verifies both against the room timeline and wipes the temp token, then
      prints one `STATUS: OK|FAIL` line.
-  - **Scope (user's standing rule, 2026-12-02, revised):** the "IA Abierta
-    Hoy" room receives **only the written summary (with URL) and the
-    podcast** — nothing else (no digests, no cover, no other content).
+  - **Scope (user's standing rule):** the "IA Abierta Hoy" room receives
+    **only the written summary (with URL) and the podcast** — nothing else
+    (no digests, no cover, no other content).
   - The job's `deliver:` stays **`matrix:!eUYNnYgGPkUtYnQhvF:matrix.org`
     (Hermes)**, but the final message there is now a **SHORT one-liner only**:
     a "done" notice (with the site URL) on success, or the specific error on

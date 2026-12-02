@@ -49,11 +49,15 @@ daily edition is posted to the dedicated Matrix room **"IA Abierta Hoy"**
 `@jgbarah_bot:matrix.org`; the room has **no alias**, so `@iaahoy:matrix.org`
 does NOT exist — always use the room ID). **Scope (standing rule, revised
 2026-12-02):** that room receives EXACTLY two items per day — the WRITTEN
-daily summary (the site URL appended to its end by the script) and then the
-podcast MP3 — nothing else (no digest, no cover, no other content). The
-home/Hermes room gets only a SHORT one-line "done" notice (or the specific
-error if something failed); the full summary no longer goes to Hermes, and
-errors are reported ONLY to Hermes, never to the "IA Abierta Hoy" room.
+daily summary and then the podcast MP3 — nothing else (no digest, no cover,
+no other content). The summary is a short, today-only recap with a fixed
+shape: a **"Portada"** line (the lead news: title + a ~200-character
+summary) followed by a **"Noticias"** list of the day's other news **grouped
+by section**; the delivery script appends the site URL to its end. The
+home/Hermes room gets only a SHORT one-line notice about HOW THE TASK WENT
+(done, or the specific problem/error) — NOT the summary content; the full
+summary never goes to Hermes, and task-status/errors are reported ONLY to
+Hermes, never to the "IA Abierta Hoy" room.
 The summary and podcast are posted automatically by the 10:45
 `iaahoy-verify` cron: it writes the summary ONCE to
 `editions/<TODAY>.summary.txt`, then runs
