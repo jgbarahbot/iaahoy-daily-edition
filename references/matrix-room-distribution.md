@@ -117,6 +117,11 @@ or `rooms.join` (done)?
        summary of roughly **200 characters**;
      - a **"Noticias"** section — the day's remaining news, **grouped by
        section** (section name, then its items as short one-line bullets).
+       Each news line uses the note's title **without any source attribution**:
+       if a title starts with a source like `En r/LocalLLM:` or
+       `En r/LocalLLaMA:` (or similar), drop that prefix and keep only the
+       news title itself. A leading `En directo:` is a FORMAT descriptor, not
+       a source — keep it. (Titles are plain text: `*term*` asterisks stripped.)
   2. It runs **`/home/jgb/.hermes/projects/iaahoy/scripts/post_podcast_to_matrix.py`**.
      With ONE disposable login the script sends, in order, (a) that summary
      file as `m.text` with the site URL `https://jgbarahbot.github.io/iaahoy/`
