@@ -43,13 +43,24 @@ plus a **single daily podcast MP3** (ephemeral — old ones are NOT kept; the
 site's git history is flattened to one commit every day). Repo
 `jgbarahbot/iaahoy` (branch `main`), Pages = project site, root path.
 
-**Distribution channels:** the site is the primary one; the daily MP3 is
-also shared in the user's Matrix DM, and (once the bot is a member) in a
-dedicated Matrix room for the podcast (`@iaahoy:matrix.org`, bot
-`@jgbarah_bot:matrix.org`). Membership check, bot-credential handling and
-the send/diagnosis procedure live in
-`references/matrix-room-distribution.md` — load it before any work on the
-Matrix room, and note the send path there is a plan until first exercised.
+**Distribution channels:** the site is the primary one. In addition, the
+daily edition is posted to the dedicated Matrix room **"IA Abierta Hoy"**
+(room `!hK-XB2QsjCPjdN2O3ICgw-Vt7KN3DxZ-gIVifoHKmoc`, bot
+`@jgbarah_bot:matrix.org`; the room has **no alias**, so `@iaahoy:matrix.org`
+does NOT exist — always use the room ID). **Scope (standing rule, revised
+2026-12-02):** that room receives EXACTLY two items per day — the WRITTEN
+daily summary (the site URL appended to its end by the script) and then the
+podcast MP3 — nothing else (no digest, no cover, no other content). The
+home/Hermes room gets only a SHORT one-line "done" notice (or the specific
+error if something failed); the full summary no longer goes to Hermes, and
+errors are reported ONLY to Hermes, never to the "IA Abierta Hoy" room.
+The summary and podcast are posted automatically by the 10:45
+`iaahoy-verify` cron: it writes the summary ONCE to
+`editions/<TODAY>.summary.txt`, then runs
+`~/.hermes/projects/iaahoy/scripts/post_podcast_to_matrix.py` which sends
+both. Membership check, bot-credential handling, the send procedure and
+diagnosis live in `references/matrix-room-distribution.md` — load it before
+any work on the Matrix room.
 Audience: people who care about open source, open AI, self-hosting AI.
 **Everything is written in Spanish. Every note needs ≥1 follow-up link**
 (prefer GitHub/GitLab repo, HuggingFace card, arXiv, or a technical page).

@@ -8,10 +8,10 @@ The room is **NOT encrypted** (the disposable device could read state and
 send successfully). The bot auto-joined the invite (inviter = user, who is
 in `MATRIX_ALLOWED_USERS`).
 
-**Status: VERIFIED.** The podcast MP3 was uploaded and sent to this room on
-2026-12-02 (event `$Y5xpBuk3aJ09ITQMhq9ybOOvxsIvHbNVOh2sB6WviJw`); the user
-confirmed seeing the bot in the room. The send path below is exercised, not
-a plan.
+**Status: VERIFIED (2026-12-02).** Both the written daily summary (with URL)
+and the podcast MP3 have been sent to this room; the daily automation is live
+in the `iaahoy-verify` cron. The room receives exactly those two items per
+day — nothing else.
 
 ## Bot Matrix credentials (for one-off API work)
 - All in `~/.hermes/.env`: `MATRIX_HOMESERVER` (matrix-client.matrix.org),
@@ -27,8 +27,10 @@ a plan.
 - NEVER log in with the gateway's `MATRIX_DEVICE_ID`: a re-login on the same
 device can invalidate the running gateway session (the bot going silent
 while it serves the user is the failure mode to avoid).
-- When done: delete the temp device (`POST /_matrix/client/v3/delete_devices`
-with the password as auth) and remove the scratch token file.
+- When done: remove the scratch token file. (Deleting the temp device is NOT
+possible on this deployment — the matrix.org proxy returns 404 for
+`POST /_matrix/client/v3/delete_devices`; the leftover device is harmless as
+it holds no e2ee keys.)
 - Never print the password or recovery key, even redacted-length.
 
 ## Finding a room: the matrix.org directory API is a dead end
@@ -77,9 +79,12 @@ or `rooms.join` (done)?
    world-joinable). Do not report “blocked by config” before this checklist
    is exhausted.
 
-## Sending the podcast once the bot is in the room (VERIFIED 2026-12-02)
-- The room is **unencrypted** — the disposable-device path works end-to-end:
-  `POST /_matrix/media/v3/upload` (filename `podcast.mp3`, content-type
+## Sending the summary + podcast (VERIFIED 2026-12-02)
+- The room is **unencrypted** — the disposable-device path works end-to-end.
+  Each day it receives TWO events, in order: first the **written daily
+  summary** (`msgtype: m.text`, with the site URL `https://jgbarahbot.github.io/iaahoy/`
+  appended to its end by the script), then the **podcast**
+  (`POST /_matrix/media/v3/upload` (filename `podcast.mp3`, content-type
   `audio/mpeg`) → `content_uri`, then
   `PUT /rooms/<id>/send/m.room.message/<txn>` with `msgtype: m.audio`,
   `url: content_uri`, **`body: "podcast.mp3"`** (required — the server
@@ -91,6 +96,12 @@ or `rooms.join` (done)?
   `GET /rooms/<id>/state` and `joined_members` for this room even though the
   bot is a member (the proxy restricts those endpoints); the timeline and
   send endpoints work fine. Don't treat the 403 as "not a member".
+- **Writing a Python client for this:** if one helper method does BOTH the
+  token-less `POST /_matrix/client/v3/login` and the later authed calls,
+  guard `hdrs['Authorization'] = 'Bearer ' + tok` behind `if tok is not None:`
+  — the login request carries no token yet, and unconditionally concatenating
+  it crashes with `TypeError: can only concatenate str (not "NoneType") to
+  str` on the very first request.
 - Encrypted room: do NOT send from the disposable device — a fresh device
   holds no room keys and the room would stay unreadable to its members.
   Let the GATEWAY's device (which holds the keys) post instead: a cron
@@ -98,22 +109,28 @@ or `rooms.join` (done)?
   room. After posting, read the event back (it should appear in the next
   sync's timeline) before reporting success.
 - **Daily automation (IN PLACE, 2026-12-02):** the 10:45 `iaahoy-verify` cron
-  (id `2a1b79015a05`) now runs
-  **`/home/jgb/.hermes/projects/iaahoy/scripts/post_podcast_to_matrix.py`**
-  as its final step. That script does the whole disposable-device sequence
-  (login → upload → `m.audio` send → timeline verify → token cleanup) and
-  prints one `STATUS: OK|FAIL` line.
+  (id `2a1b79015a05`) works like this:
+  1. It composes the day's written summary **once** (Spanish, 2-4 lines) and
+     overwrites **`/home/jgb/.hermes/projects/iaahoy/editions/<TODAY>.summary.txt`**
+     (no URL in the file — the script appends it).
+  2. It runs **`/home/jgb/.hermes/projects/iaahoy/scripts/post_podcast_to_matrix.py`**.
+     With ONE disposable login the script sends, in order, (a) that summary
+     file as `m.text` with the site URL `https://jgbarahbot.github.io/iaahoy/`
+     appended to its end, then (b) `build/podcast.mp3` as `m.audio`; it
+     verifies both against the room timeline and wipes the temp token, then
+     prints one `STATUS: OK|FAIL` line.
+  - **Scope (user's standing rule, 2026-12-02, revised):** the "IA Abierta
+    Hoy" room receives **only the written summary (with URL) and the
+    podcast** — nothing else (no digests, no cover, no other content).
   - The job's `deliver:` stays **`matrix:!eUYNnYgGPkUtYnQhvF:matrix.org`
-    (Hermes)** — the text summary, cover and all other output keep going
-    there, exactly as before.
-  - Scope (user's standing rule, 2026-12-02): **the "IA Abierta Hoy" room
-    receives only the podcast MP3** — no digest, no summaries, no cover, no
-    other content. The verify prompt states this so a future edit does not
-    broaden it.
+    (Hermes)**, but the final message there is now a **SHORT one-liner only**:
+    a "done" notice (with the site URL) on success, or the specific error on
+    failure. The full summary is NOT pasted into the Hermes room, and errors
+    are reported ONLY to Hermes (never to the "IA Abierta Hoy" room).
   - The script uses a fresh disposable login each run and never touches
     `MATRIX_DEVICE_ID`, so the live gateway session is undisturbed. On FAIL
-    the verify step reports it in the Hermes summary (one retry) but never
-    blocks or drops the day's delivery.
+    the verify step retries the script once, then reports the error to
+    Hermes; it never blocks or drops the day's site publication.
 - Cleanup caveat: the matrix.org client proxy does **not** expose
   `/_matrix/client/v3/delete_devices` (404), so the disposable login cannot
   be deleted after the fact — it is harmless (no e2ee keys, and the token
