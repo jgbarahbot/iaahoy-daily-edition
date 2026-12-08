@@ -282,6 +282,11 @@ def render_masthead(ed, base):
         bits.append(esc(dl))
     if ed.get("place"):
         bits.append(esc(ed["place"]))
+    # Daily-digest join CTA (user request 2026-12-08): on the dateline line,
+    # right after the "Edición nº … · fecha" text. The room has NO alias, so
+    # the join link is the room ID via matrix.to (works from Element).
+    bits.append('<a class="matrix-cta" href="https://matrix.to/#/!hK-XB2QsjCPjdN2O3ICgw-Vt7KN3DxZ-gIVifoHKmoc" '
+                'rel="noopener">Recibe un resumen diario en Matrix (Element)</a>')
     dateline = " &nbsp;·&nbsp; ".join(bits) if bits else ""
     h = '<header class="masthead"><div class="wrap">'
     h += '<div class="topline"><span>La IA abierta resumida por una IA abierta</span><span>Edición en línea</span></div>'

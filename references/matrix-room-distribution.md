@@ -13,6 +13,17 @@ and the podcast MP3 have been sent to this room; the daily automation is live
 in the `iaahoy-verify` cron. The room receives exactly those two items per
 day — nothing else.
 
+## Reader-facing join link (site masthead CTA)
+- The room has **no alias**, so the join link shown to readers (the masthead
+  CTA «Recibe un resumen diario en Matrix (Element)») is the ROOM ID via
+  matrix.to: `https://matrix.to/#/!hK-XB2QsjCPjdN2O3ICgw-Vt7KN3DxZ-gIVifoHKmoc`
+  — verified to serve its join-landing page (HTTP 200).
+- If the user ever adds a room alias, prefer the alias URL for
+  human-facing links (it resolves cleanly; a bare room ID is machine-shaped).
+- An anonymous click only actually JOINS if the room's join rule is
+  world-joinable — confirm that before promising readers frictionless access;
+  a private room will show the landing page but ask for an invite.
+
 ## Bot Matrix credentials (for one-off API work)
 - All in `~/.hermes/.env`: `MATRIX_HOMESERVER` (matrix-client.matrix.org),
   `MATRIX_USER_ID`, `MATRIX_PASSWORD`, `MATRIX_DEVICE_ID`,

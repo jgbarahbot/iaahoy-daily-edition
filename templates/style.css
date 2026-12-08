@@ -42,6 +42,10 @@ a:hover{color:var(--accent)}
 }
 .masthead h1 .amp{color:var(--accent)}
 .tagline{font-style:italic;color:var(--ink-soft);font-size:16px;margin:6px 0 0}
+/* dateline join-CTA: "Recibe un resumen diario en Matrix (Element)" —
+   same line, after the "Edición nº …" text (user request 2026-12-08) */
+.dateline .matrix-cta{color:var(--accent);font-weight:600;text-decoration:none}
+.dateline .matrix-cta:hover{color:var(--accent-2);text-decoration:underline}
 .dateline{
   display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:space-between;align-items:center;
   margin-top:12px;font-family:var(--sans);font-size:13px;letter-spacing:.02em;
