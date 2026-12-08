@@ -14,12 +14,12 @@ in the `iaahoy-verify` cron. The room receives exactly those two items per
 day — nothing else.
 
 ## Reader-facing join link (site masthead CTA)
-- The room has **no alias**, so the join link shown to readers (the masthead
-  CTA «Recibe un resumen diario en Matrix (Element)») is the ROOM ID via
-  matrix.to: `https://matrix.to/#/!hK-XB2QsjCPjdN2O3ICgw-Vt7KN3DxZ-gIVifoHKmoc`
-  — verified to serve its join-landing page (HTTP 200).
-- If the user ever adds a room alias, prefer the alias URL for
-  human-facing links (it resolves cleanly; a bare room ID is machine-shaped).
+- The room's alias is **`#iaahoy:matrix.org`** (added by the user 2026-12-08,
+  who specified the join URL for the site): the masthead CTA
+  «Recibe un resumen diario en Matrix (Element)» links
+  `https://matrix.to/#/#iaahoy:matrix.org` — use that URL verbatim.
+- Prefer the alias URL for human-facing links (it resolves cleanly; a bare
+  room ID is machine-shaped).
 - An anonymous click only actually JOINS if the room's join rule is
   world-joinable — confirm that before promising readers frictionless access;
   a private room will show the landing page but ask for an invite.
