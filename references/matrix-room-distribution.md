@@ -4,7 +4,7 @@ The user's room for the daily podcast is **"IA Abierta Hoy"** — room ID
 **`!hK-XB2QsjCPjdN2O3ICgw-Vt7KN3DxZ-gIVifoHKmoc`** (no server suffix in the
 sync; the matrix.org proxy strips it, so use the bare ID in API calls).
 The posting account is **`@jgbarah_bot:matrix.org`**.
-The room is **NOT encrypted** (the disposable device could read state and
+The room is **NOT encrypted** (the dedicated post device can read state and
 send successfully). The bot auto-joined the invite (inviter = user, who is
 in `MATRIX_ALLOWED_USERS`).
 
@@ -23,6 +23,11 @@ day — nothing else.
 - An anonymous click only actually JOINS if the room's join rule is
   world-joinable — confirm that before promising readers frictionless access;
   a private room will show the landing page but ask for an invite.
+- Do not gate publishing on validating the alias via matrix.to's API: probing
+  `https://matrix.to/api/v2/alias/<alias>` returned the SPA's HTML (HTTP 200),
+  not JSON — that path carries no signal. The user-specified URL is the source
+  of truth; the real test is that the join landing page itself answers 200
+  after the site ships.
 
 ## Bot Matrix credentials (for one-off API work)
 - All in `~/.hermes/.env`: `MATRIX_HOMESERVER` (matrix-client.matrix.org),
@@ -35,6 +40,20 @@ day — nothing else.
   with `m.login.password` (user/password from the .env) and a fresh
   `initial_device_name` (any unique string). Store the returned token in a
   scratch file with mode 0600.
+- **matrix.org enforces a hard per-account device limit** (incident
+  2026-12-16: the bot account hit it after ~70 days of one-device-per-run
+  disposable logins — each login created a NEW device that stayed active
+  server-side because it was never logged out). At the limit, every
+  new-device login 403s with `M_FORBIDDEN "You have reached your hard
+  device limit. Please visit your account page to sign some out."`
+  (no endpoint on the client proxy can list or delete other devices).
+  **Recurring automation must pin a FIXED `device_id` in the login body
+  instead** (the post script uses `IAAHOYPOST`): the first run creates ONE
+  permanent device, every later login just rotates its token — zero
+  accumulation, and re-login on an existing device is allowed even at the
+  limit. Unblocking the account itself is a USER action (sign out old
+  devices on the matrix.org account page); after one slot frees, the next
+  run's fixed-device login succeeds and the automation resumes on its own.
 - NEVER log in with the gateway's `MATRIX_DEVICE_ID`: a re-login on the same
 device can invalidate the running gateway session (the bot going silent
 while it serves the user is the failure mode to avoid).
@@ -90,7 +109,8 @@ or `rooms.join` (done)?
    is exhausted.
 
 ## Sending the summary + podcast (VERIFIED)
-- The room is **unencrypted** — the disposable-device path works end-to-end.
+- The room is **unencrypted** — the dedicated fixed-device login path works
+  end-to-end.
   Each day it receives TWO events, in order: first the **written daily
   summary** (`msgtype: m.text`, with the site URL `https://jgbarahbot.github.io/iaahoy/`
   appended to its end by the script), then the **podcast**
@@ -112,8 +132,8 @@ or `rooms.join` (done)?
   — the login request carries no token yet, and unconditionally concatenating
   it crashes with `TypeError: can only concatenate str (not "NoneType") to
   str` on the very first request.
-- Encrypted room: do NOT send from the disposable device — a fresh device
-  holds no room keys and the room would stay unreadable to its members.
+- Encrypted room: do NOT send from a fresh (non-gateway) device — it holds
+  no room keys and the room would stay unreadable to its members.
   Let the GATEWAY's device (which holds the keys) post instead: a cron
   delivery targeted at `matrix:<room_id>` or a `MEDIA:` message in that
   room. After posting, read the event back (it should appear in the next
@@ -134,11 +154,12 @@ or `rooms.join` (done)?
        news title itself. A leading `En directo:` is a FORMAT descriptor, not
        a source — keep it. (Titles are plain text: `*term*` asterisks stripped.)
   2. It runs **`/home/jgb/.hermes/projects/iaahoy/scripts/post_podcast_to_matrix.py`**.
-     With ONE disposable login the script sends, in order, (a) that summary
-     file as `m.text` with the site URL `https://jgbarahbot.github.io/iaahoy/`
-     appended to its end, then (b) `build/podcast.mp3` as `m.audio`; it
-     verifies both against the room timeline and wipes the temp token, then
-     prints one `STATUS: OK|FAIL` line.
+     With ONE login on its fixed dedicated device (`IAAHOYPOST`) the script
+     sends, in order, (a) that summary file as `m.text` with the site URL
+     `https://jgbarahbot.github.io/iaahoy/` appended to its end, then
+     (b) `build/podcast.mp3` as `m.audio`; it verifies both against the room
+     timeline and wipes the temp token, then prints one `STATUS: OK|FAIL`
+     line.
   - **Scope (user's standing rule):** the "IA Abierta Hoy" room receives
     **only the written summary (with URL) and the podcast** — nothing else
     (no digests, no cover, no other content).
@@ -147,11 +168,13 @@ or `rooms.join` (done)?
     a "done" notice (with the site URL) on success, or the specific error on
     failure. The full summary is NOT pasted into the Hermes room, and errors
     are reported ONLY to Hermes (never to the "IA Abierta Hoy" room).
-  - The script uses a fresh disposable login each run and never touches
-    `MATRIX_DEVICE_ID`, so the live gateway session is undisturbed. On FAIL
-    the verify step retries the script once, then reports the error to
-    Hermes; it never blocks or drops the day's site publication.
+  - The script logs in on its fixed dedicated device each run and never
+    touches `MATRIX_DEVICE_ID`, so the live gateway session is undisturbed.
+    On FAIL the verify step retries the script once, then reports the error
+    to Hermes; it never blocks or drops the day's site publication.
 - Cleanup caveat: the matrix.org client proxy does **not** expose
-  `/_matrix/client/v3/delete_devices` (404), so the disposable login cannot
-  be deleted after the fact — it is harmless (no e2ee keys, and the token
-  file is removed after each run). Only the scratch token file needs wiping.
+  `/_matrix/client/v3/delete_devices` (404), so devices created this way
+  cannot be deleted by the bot — the fixed post device therefore stays on
+  the account's device list **on purpose** (it holds no e2ee keys; each run
+  only wipes the scratch token file). If it ever needs removing, that is a
+  one-time USER action on the matrix.org account page.
