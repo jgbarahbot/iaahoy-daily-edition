@@ -1,7 +1,7 @@
 ---
 name: iaahoy-daily-edition
 description: "iaahoy: produce + publish daily Spanish open-AI newspaper."
-version: 2.33.0
+version: 2.34.0
 author: jgbarah
 license: MIT
 platforms: [linux]
@@ -226,17 +226,27 @@ because that swap's publish renders from the JSON.
    It MUST also carry the `made_with` list (the THREE skill names with their
    GitHub repo URLs, see the schema) — it renders the "Hecho con Hermes" note.
    The CC BY-SA 4.0 license block is rendered by render.py — do not hand-write it.
-3. **Píldoras para aprender (2.33.0, user request 2026-12-30) — the final section.**
+3. **Píldoras para aprender (2.34.0, user request 2026-12-30) — the final section, never stops.**
    EXACTLY one note per day — the day's pill: an accessible explanation of one
    generative-AI concept (2–3 body paragraphs: what it is, a concrete analogy,
    a tie-in to one of the day's actual news items, and a «para seguir» pointer
    with at least two links). The topic is NOT chosen freely: run
    `python3 ~/.hermes/projects/iaahoy/scripts/next_pildora.py <N>` (N = today's
-   edition number) → {n, title, gist} from the ordered curriculum
-   `editions/pildoras-curriculum.json` (one topic per edition, in order; it
-   starts at edition 84 = «Red neuronal»). The note title is «Píldora <n> —
-   <title>». If the script errors (edition out of range), STOP and report —
-   never invent a topic or skip the section.
+   edition number) → {n, title, gist, reused} from the curriculum
+   `editions/pildoras-curriculum.json` (batches of 40 topics, one per edition
+   in order, global numbering from edition 84 = «Red neuronal»). The note
+   title is «Píldora <n> — <title>».
+   **Wrap-around (user rule 2026-12-30, the pill flow never stops):** if the
+   script prints `"status": "new_batch_needed"` (the current batch of 40 is
+   exhausted), FIRST generate a NEW batch of 40 topics with your own model —
+   at least 12 must be revisits of already-used titles (a FRESH, deeper
+   angle; the note must say it is a revisit of píldora <old n>) and the rest
+   must be topics NOT in the script's `used_titles` list — write them one per
+   line to a temp file (optional "título | gist" per line), run
+   `python3 ~/.hermes/projects/iaahoy/scripts/add_pildora_batch.py <file>`
+   (validates exactly 40, no intra-batch duplicates, marks revisits), and run
+   `next_pildora.py <N>` AGAIN → it must now return the day's topic. Only if
+   BOTH steps fail, STOP and report — never invent a topic or skip the section.
 4. **Cover illustration (MOSS-Image) — GPU swap, then integrate when alive.**
    The recipe — prompt formula, negative prompt, fidelity review, batch and
    swap scripts, pre-flight — lives in the `moss-image-news-illustration`
