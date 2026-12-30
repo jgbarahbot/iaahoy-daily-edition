@@ -1,7 +1,7 @@
 ---
 name: iaahoy-daily-edition
 description: "iaahoy: produce + publish daily Spanish open-AI newspaper."
-version: 2.31.0
+version: 2.33.0
 author: jgbarah
 license: MIT
 platforms: [linux]
@@ -54,7 +54,7 @@ daily summary and then the podcast MP3 — nothing else (no digest, no cover,
 no other content). The summary is a short, today-only recap with a fixed
 shape: a **"Portada"** line (the lead news: title + a ~200-character
 summary) followed by a **"Noticias"** list of the day's other news **grouped
-by section**; the delivery script appends the site URL to its end. The
+by section** (including the **Píldoras para aprender** group with its single pill, 2.33.0); the delivery script appends the site URL to its end. The
 home/Hermes room gets only a SHORT one-line notice about HOW THE TASK WENT
 (done, or the specific problem/error) — NOT the summary content; the full
 summary never goes to Hermes, and task-status/errors are reported ONLY to
@@ -202,9 +202,10 @@ because that swap's publish renders from the JSON.
    each with `title` + 2–4 `notes`, + the REQUIRED `aside` right column
    (see schema below — built from `material.json`; a missing `aside` ships
    the day WITHOUT its right column, incident 2026-10-27). **Standard sections (user convention
-   2026-10-25, adapt to the day's news):** **Modelos**, **Agentes libres**,
+   2026-10-25, adapt to the day's news; the pill section since 2.33.0,
+   user request 2026-12-30):** **Modelos**, **Agentes libres**,
    **Software libre para IA**, **Papers e investigación**, **Comunidad y
-   self-hosting**. The agent/software split: **Agentes libres** = free
+   self-hosting**, and ALWAYS last **Píldoras para aprender** (see «Píldoras» below). The agent/software split: **Agentes libres** = free
    *agents* (new agents, improvements to existing ones, skills for agents,
    novel uses of agents); **Software libre para IA** = non-agent open-source
    AI software (engines, CLIs, monitors, runtimes, tools). Both carry a
@@ -225,7 +226,18 @@ because that swap's publish renders from the JSON.
    It MUST also carry the `made_with` list (the THREE skill names with their
    GitHub repo URLs, see the schema) — it renders the "Hecho con Hermes" note.
    The CC BY-SA 4.0 license block is rendered by render.py — do not hand-write it.
-3. **Cover illustration (MOSS-Image) — GPU swap, then integrate when alive.**
+3. **Píldoras para aprender (2.33.0, user request 2026-12-30) — the final section.**
+   EXACTLY one note per day — the day's pill: an accessible explanation of one
+   generative-AI concept (2–3 body paragraphs: what it is, a concrete analogy,
+   a tie-in to one of the day's actual news items, and a «para seguir» pointer
+   with at least two links). The topic is NOT chosen freely: run
+   `python3 ~/.hermes/projects/iaahoy/scripts/next_pildora.py <N>` (N = today's
+   edition number) → {n, title, gist} from the ordered curriculum
+   `editions/pildoras-curriculum.json` (one topic per edition, in order; it
+   starts at edition 84 = «Red neuronal»). The note title is «Píldora <n> —
+   <title>». If the script errors (edition out of range), STOP and report —
+   never invent a topic or skip the section.
+4. **Cover illustration (MOSS-Image) — GPU swap, then integrate when alive.**
    The recipe — prompt formula, negative prompt, fidelity review, batch and
    swap scripts, pre-flight — lives in the `moss-image-news-illustration`
    skill; this step only drives it for the day's lead:
@@ -274,7 +286,10 @@ because that swap's publish renders from the JSON.
    translated) — not from the raw English material: read the portada
    summary + each section's summaries (and skim the bodies) and turn them
    into spoken blocks. Open with the show name ("IA Abierta Hoy"), hit the
-   portada, walk through all the sections, close with a short sign-off;
+   portada, walk through all the sections — and BEFORE the sign-off, one
+   block summarizing that day's «Píldoras para aprender» pill (1–2 sentences:
+   what the concept is and its key idea; user rule 2026-12-30: every episode
+   mentions the day's pill) — then close with a short sign-off;
    target ~3–5 minutes when spoken (~18 blocks, 9 per voice). **Translation
    discipline:** the same bar as pasa 1 applies — a term that has an obvious
    Spanish equivalent (*open weights*→pesos abiertos, *coding*→código,
@@ -360,6 +375,7 @@ because that swap's publish renders from the JSON.
      (the MP3 is today's — confirm size > ~200 KB and that
      `~/.hermes/projects/iaahoy/build/podcast.mp3` is fresh).
    - The cover illustration is served: `curl -s -o /dev/null -w '%{http_code} %{size_download}\n' https://jgbarahbot.github.io/iaahoy/assets/lead-illo-<TODAY>.jpg` → 200, ~100–400 KB (skip only if the day published without one).
+   - **Píldoras (2.33.0):** the day's page contains the «Píldoras para aprender» section (grep `Píldoras` on the live bytes) with that day's pill, and that day's podcast MP3 mentions it (the block right before the sign-off).
    - **Permalink relative links resolve (since v2.26.0):** on the day's perma, the illustration `../assets/lead-illo-<TODAY>.jpg`, the Archivo `../editions/index.html` and the JSON `../editions/<TODAY>.json` (the JSON is now served next to its perma) must all 200 — fetch the perma's live bytes, grep the actual `href=`/`src=` values, and curl each one (a perma rendered with the default `--base root` makes all three 404). For batch-checking several permalinks, use Python `urllib` in `execute_code` (one request per URL + regex the links): a multi-line bash `for` loop with `$(date)` and nested quotes breaks in the terminal wrapper.
    - Swap log with the full run: `~/.hermes/gpu-swaps/qwen3-podcast-gpu-swap.log`
      (the target writes `qwen3-podcast-gpu.log`; look for the target reaching
@@ -401,7 +417,12 @@ because that swap's publish renders from the JSON.
     { "title": "Agentes libres", "notes": [ … ]},
     { "title": "Software libre para IA", "notes": [ … ]},
     { "title": "Papers e investigación", "notes": [ … ]},
-    { "title": "Comunidad y self-hosting", "notes": [ … ]}
+    { "title": "Comunidad y self-hosting", "notes": [ … ]},
+    // 2.33.0 (user request 2026-12-30): ALWAYS last; exactly one note = the
+    // day's pill (topic from scripts/next_pildora.py <edition>; title
+    // «Píldora N — …»). render.py, the summary and the podcast pick it up
+    // like any other section.
+    { "title": "Píldoras para aprender", "notes": [ … ]}
   ],
 
   // REQUIRED (2.25.0, incident 2026-10-27): the right column. render.py
@@ -552,7 +573,7 @@ material is thin, publish fewer items, but all three blocks stay.
   `git rev-parse main`) and re-curl the live bytes with a FRESH
   cache-busting `?v=` (full recipe: step 6).
 - `render.py` flags: `--json <edition.json> --css <style.css> --podcast <rel.mp3> --out <html>`; for the archive it's `--list-editions <editions_dir>` (not `--json`). `--podcast` is the RELATIVE path as it should appear in that page. **Masthead (v2.21):** H1 renders as `IA·A·Hoy` (middle dots), the topline says «La IA abierta resumida por una IA abierta», and the dateline nav auto-builds one anchor link per section (slugs generated by `_slug()`, accent-stripped) next to Archivo — the JSON needs no `id`/icon fields for this. **Masthead join CTA (2026-12-08):** the dateline line (the «Edición nº … · fecha» line) carries, right after that text, a link (class `matrix-cta`, joined into the dateline bits with the same `·` separator) whose label is EXACTLY «Recibe un resumen diario en Matrix (Element)» (user-specified — keep the label verbatim and always keep it on the dateline line, never as a standalone line below the tagline) pointing at the room's matrix.to ALIAS `https://matrix.to/#/#iaahoy:matrix.org` (user-specified — use it verbatim; the room ID `!hK-XB2QsjCPjdN2O3ICgw-Vt7KN3DxZ-gIVifoHKmoc` stays for API work). The podcast block renders INSIDE the page container with the fixed label «IA·A·Hoy Hablada: un resumen pensado para oírse»; do not hand-build an audio tag in the JSON.
-- **`systemd-run` can fail with «Unit gpu-swap-iaahoy-podcast.service was already loaded or has a fragment file» when reusing the previous day's unit name** (2026-12-15, ed. 70): the user manager can still hold the finished one-shot in memory even with no fragment file on disk (/run/user, ~/.config — both empty). The fix must not `rm` root-level paths (the approval layer blocks such deletes in cron context): run `systemctl --user daemon-reload` (drops the stale in-memory state) and retry the SAME unit name; last resort is a fresh unit name (`-2`) — the swap's logs are path-driven (`qwen3-podcast-gpu-swap.log`), so nothing downstream depends on the unit name.
+- **`systemd-run` can fail with «Unit gpu-swap-iaahoy-podcast.service was already loaded or has a fragment file» when reusing the previous day's unit name** (2026-12-15, ed. 70): the user manager can still hold the finished one-shot in memory even with no fragment file on disk (/run/user, ~/.config — both empty). The fix must not `rm` root-level paths (the approval layer blocks such deletes in cron context): run `systemctl --user daemon-reload` (drops the stale in-memory state) and retry the SAME unit name; last resort is a fresh unit name (`-2`) — the swap's logs are path-driven (`qwen3-podcast-gpu-swap.log`), so nothing downstream depends on the unit name. A quick pre-check before choosing a name: `systemctl --user cat <unit>` — a clean answer means the name is almost certainly free, so a manual resume can reuse the canonical daily name; if `systemd-run` still complains, the daemon-reload above applies.
 - **`podcast_systemd.sh` needs ABSOLUTE `--script`/`--out` paths (learned 2026-10-14):** the one-shot systemd unit's CWD is NOT the project dir, so relative `editions/…` paths die instantly with `FileNotFoundError` (exit 1 in ~30 ms, 300 KB mem — NOT an OOM). Always pass `~/.hermes/projects/iaahoy/editions/<TODAY>.podcast.txt` and `~/.hermes/projects/iaahoy/build/podcast.mp3`. To see the REAL error (the launcher's `runs/podcast-*.log` only holds `systemd-run --wait`'s status), use `journalctl --user -u iaahoy-podcast.service --no-pager -n 40`.
 - **NEVER run TTS synthesis inside a Hermes worker (learned 2026-10-14/19):**
   any real engine (CosyVoice3, Qwen3-TTS CPU, VoiceDesign) needs more than the
@@ -577,7 +598,7 @@ die; `OMP_NUM_THREADS` does not help — it's model weights, not thread
 
 - **Nunca el wrapper del swap en foreground de una llamada a tool del agente** (2026-10-19 01:21): el timeout de la llamada lo mato con SIGKILL (no atrapable) antes de que el trap hiciese el ON; vLLM quedo caido 01:21-08:40 (hasta el reboot del usuario), el cron de 08:30 fallo en silencio y se perdio la edicion del dia. El wrapper solo se lanza con `systemd-run --user` (step 4), y el cron empieza con el pre-flight de salud de vLLM (step 0).
 - **Un `podman start hyperqwen` a secas (sin `hyperqwen_on.sh`) puede dejar un zombi** (contenedor Up, modelo no sirve; sin crash en systemd que lo detecte). Si vLLM no responde, usar siempre `hyperqwen_on.sh` (rama zombie + check de chat/completions + flock), nunca un `podman start` directo.
-- **Calidad del MP3 del podcast (2026-10-19, bugs encontrados por el usuario y verificados con faster-whisper):** el worker clona `refA.wav`/`refC.wav` literalmente, así que **antes de sintetizar comprueba que los refs que usa el engine activo son los del usuario** — para el engine por defecto Qwen3-TTS eso son `~/.hermes/cache/qwen3-tts/refA.wav` (voz del usuario, ~12 s) y `refB.wav` (masculina, ~8.3 s; sustituyó a la refC femenina `ref_F2.wav` el 2026-12-01); para CosyVoice (`--engine cosy`) son `~/.hermes/cache/cosyvoice/refA.wav`/`refB.wav` (deben coincidir en md5 con `ref_user.wav` / `refB.wav`). **Después de cada MP3, transcribe el primer y el último bloque** (faster-whisper medium, venv Python 3.14 en `/home/jgb/.hermes/installs/d6a27a1debcdb2b5/environments/87801bca3da147548792a18b93c00f82/venv/bin/python`) y verifica que no aparezca texto en inglés. Con el engine por defecto (Qwen3-TTS clone) NO hay canal de instrucción, así que no debe haber NINGÚN inglés; si lo hay es un bug del worker. (El bug histórico de `inference_instruct2` — la frase en inglés leída en voz alta — era específico de CosyVoice `--engine cosy`, donde la instrucción debe llevar el prefijo `You are a helpful assistant. …<|endofprompt|>`; ver el skill `espanish-podcast` para el detalle del formato y de ese prefijo.)
+- **Calidad del MP3 del podcast (2026-10-19, bugs encontrados por el usuario y verificados con faster-whisper):** el worker clona `refA.wav`/`refC.wav` literalmente, así que **antes de sintetizar comprueba que los refs que usa el engine activo son los del usuario** — para el engine por defecto Qwen3-TTS eso son `~/.hermes/cache/qwen3-tts/refA.wav` (voz del usuario, ~12 s) y `refB.wav` (masculina, 13.8 s: reprocesado del 2026-12-08 — supresor de high-floor + F0 smoothing + bells, loudnorm −20 LUFS, backup `refB.wav.bak-v8-1208`; antes ~8.3 s y sustituyó a la refC femenina `ref_F2.wav` el 2026-12-01); para CosyVoice (`--engine cosy`) son `~/.hermes/cache/cosyvoice/refA.wav`/`refB.wav` (deben coincidir en md5 con `ref_user.wav` / `refB.wav`). **Después de cada MP3, transcribe el primer y el último bloque** (faster-whisper medium, venv Python 3.14 en `/home/jgb/.hermes/installs/d6a27a1debcdb2b5/environments/87801bca3da147548792a18b93c00f82/venv/bin/python`) y verifica que no aparezca texto en inglés. Con el engine por defecto (Qwen3-TTS clone) NO hay canal de instrucción, así que no debe haber NINGÚN inglés; si lo hay es un bug del worker. (El bug histórico de `inference_instruct2` — la frase en inglés leída en voz alta — era específico de CosyVoice `--engine cosy`, donde la instrucción debe llevar el prefijo `You are a helpful assistant. …<|endofprompt|>`; ver el skill `espanish-podcast` para el detalle del formato y de ese prefijo.)
 - **The illustration is integrated BEFORE the podcast swap** (2026-10-26):
   the podcast swap's publish renders from the edition JSON, so
   `lead.illustration` must already be in the JSON when step 5 launches —
@@ -668,9 +689,52 @@ ends its turn after each swap; since v2.24.0 (2026-10-27) each end-turn is
 resumed by the next SCHEDULED stage of the three-stage cron chain above
 (10:00 continuation, 10:45 verify) — never by waiting for a user message,
 because a one-shot 08:30 job has no other trigger for 24 h (the 2026-10-27
-stall). If the illustration batch fails twice, skip the
-integration (no `lead.illustration`) and proceed straight to the podcast
+stall). If the illustration batch fails twice, skip the integration (no `lead.illustration`) and proceed straight to the podcast
 swap — the edition must publish regardless.
+
+## Recovering a lost or stalled edition (manual resume after the whole chain failed)
+
+The chain self-heals a *stall* (the next stage picks up) but NOT a sustained
+vLLM outage: if a swap's ON phase failed and vLLM is still down at 10:00 AND
+10:45, neither stage's agent can even start (their LLM is vLLM itself) — both
+jobs just error, the daily stages are one-shot and will not fire again, and
+the edition is lost until someone resumes it. When the user asks to finish a
+lost/stalled edition:
+
+1. **Inventory the artifacts first (read-only):** `editions/<TODAY>.json`
+   (curated? does `lead.illustration` exist?), the day's MOSS PNGs in
+   `~/.hermes/gpu-swaps/moss-out/`, `editions/<TODAY>.podcast.txt`,
+   `build/podcast.mp3` (mtime), the live site (root + perma + MP3 + image),
+   the IAAHoy Matrix timeline. Resume from the FIRST missing step — do NOT
+   redo completed expensive steps (a MOSS re-swap burns ~8–17 min of GPU for
+   images you already have; re-curation rewrites a good JSON).
+2. **Do the remaining pre-swap steps yourself, in pipeline order:**
+   integrate the illustration (if missing: first seed's PNG → JPEG q88 →
+   `lead.illustration`; the local LLM has no vision — never claim to have
+   "checked" it) → write the podcast script (step 4; open with the show name
+   and today's date spoken in Spanish) → launch the podcast+publish swap
+   (step 5, exact `systemd-run` line, unit pre-check above) → **end your turn
+   right after launching** (the OFF phase takes down your own LLM; the
+   script's 20 s margin is for that status message).
+3. **The daily 10:00/10:45 stages will not finish the day for you (they
+   already fired) — schedule a one-shot continuation job instead:**
+   `cronjob_manage` `action=create`, `schedule: "in Nmin"` (N = the swap's
+   expected total — target ~3–4 min + vLLM reload, a few minutes — plus
+   margin, e.g. ~20–25 min after launch), `deliver: origin`,
+   `wrap_response: off`, `skills: [iaahoy-daily-edition]`, with a
+   self-contained prompt that does the 10:45-verify work: read the swap log
+   (`PODCAST OK`/`PUBLISH OK`), ffprobe the MP3, verify the live site (root,
+   perma, fresh MP3, image, all three asides populated), write
+   `editions/<TODAY>.summary.txt` (Portada + Noticias, grouped by section),
+   post EXACTLY two items to the IAAHoy room
+   (`post_podcast_to_matrix.py --summary … --mp3 …`), and end with a short
+   done/failed line. The job's LLM is vLLM — schedule it only for AFTER the
+   ON phase is expected to complete; it is an agent cron job, so the
+   Cron-section gate rule applies to its record.
+4. **If the ON phase was failing on `NVRM: API … mismatch`** (driver skew —
+   `hyperqwen-gpu-swap` → `references/nvidia-driver-skew.md`), vLLM will not
+   come back on its own (only a reboot cures it): tell the user before
+   expecting the continuation job to run.
 
 ## Ad-hoc site changes (user-requested layout / masthead / template edits)
 

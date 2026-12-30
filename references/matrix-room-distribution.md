@@ -54,6 +54,17 @@ day — nothing else.
   limit. Unblocking the account itself is a USER action (sign out old
   devices on the matrix.org account page); after one slot frees, the next
   run's fixed-device login succeeds and the automation resumes on its own.
+  **The pinned device does not help until it exists (observed 2026-12-18):**
+  while the account is at the hard limit and the pinned `IAAHOYPOST` device
+  has not yet been created, the pinned-device login is treated as a
+  new-device creation and 403s with the SAME "hard device limit" error —
+  indistinguishable from a disposable-device failure. If the 10:45 verify
+  keeps hitting it for consecutive days, the slot was never freed: tell the
+  user to sign out old devices on the matrix.org account page; each failed
+  day's `<TODAY>.summary.txt` stays on disk, and one re-run of
+  `post_podcast_to_matrix.py` (with `--summary <file>` for a prior day)
+  completes the room post after the fix — the site edition never depends on
+  the room post.
 - NEVER log in with the gateway's `MATRIX_DEVICE_ID`: a re-login on the same
 device can invalidate the running gateway session (the bot going silent
 while it serves the user is the failure mode to avoid).
