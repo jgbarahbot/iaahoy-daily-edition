@@ -183,6 +183,28 @@ or `rooms.join` (done)?
     touches `MATRIX_DEVICE_ID`, so the live gateway session is undisturbed.
     On FAIL the verify step retries the script once, then reports the error
     to Hermes; it never blocks or drops the day's site publication.
+## Redacting messages (2026-12-30, edition 84 pill fix)
+- The matrix.org edge — **both** the `matrix-client.matrix.org` proxy and
+  direct `https://matrix.org` — does **not** route the standard redact
+  endpoint: `PUT /_matrix/client/v3/rooms/<id>/redact/<eid>` returns
+  `405 {"errcode":"M_UNRECOGNIZED","error":"Unrecognized request"}`. Older
+  version prefixes (`v1`, `v1.1`, `v2`) answer 404 (the edge serves `/v3`
+  only). Same edge-allowlist class as the 403s on `/state` and
+  `joined_members` and the M_UNRECOGNIZED on directory (above).
+- **Working alternative (verified 2026-12-30):** a redaction is
+  deliverable through the ALLOWED `/send/` path — on the user's own
+  homeserver domain (direct `https://matrix.org`, same fixed-device
+  token), `PUT /_matrix/client/v3/rooms/<id>/send/m.room.redaction/<txn>`
+  with body `{"redacts": "<target_event_id>", "reason": "…"}`. The target
+  event then shows `unsigned.redacted_because` in the timeline (clients
+  render it as redacted). `scripts/redact_today.py` implements this as a
+  fallback: it tries the proxy's `/redact/` first, and on 405 /
+  M_UNRECOGNIZED retries the `/send/` method against `https://<user's
+  server>`.
+- Use case: swapping a day's pair (redact the old summary + mp3, re-post
+  the updated pair) keeps the room at EXACTLY two visible items per day —
+  the redaction events themselves are structural, not content.
+
 - Cleanup caveat: the matrix.org client proxy does **not** expose
   `/_matrix/client/v3/delete_devices` (404), so devices created this way
   cannot be deleted by the bot — the fixed post device therefore stays on
